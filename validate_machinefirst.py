@@ -1069,7 +1069,10 @@ def validate_document(
     if not isinstance(claims, list) or not claims:
         errors.append("Section 3 claims must be a non-empty list.")
     else:
-        for clm in claims:
+        for idx, clm in enumerate(claims):
+            if not isinstance(clm, dict):
+                errors.append(f"Section 3 claim at index {idx} must be a mapping, got {type(clm).__name__}.")
+                continue
             cid = clm.get("id")
             if not cid or cid in claim_ids:
                 errors.append(f"Missing or duplicate claim id: {cid!r}")
@@ -1097,11 +1100,14 @@ def validate_document(
                     f"Claim {cid!r} targets 'implementation' with claimed_level 'proved' but has no refinement_ref."
                 )
 
-            ev_ref = clm.get("evidence_ref", {})
-            if not isinstance(ev_ref, dict) or ev_ref.get("artifact_id") not in artifact_ids:
-                errors.append(f"Claim {cid!r} evidence_ref.artifact_id must resolve to a normative_artifact id.")
-            if not ev_ref.get("symbol") or not ev_ref.get("symbol_kind"):
-                errors.append(f"Claim {cid!r} evidence_ref must specify non-empty 'symbol' and 'symbol_kind'.")
+            ev_ref = clm.get("evidence_ref")
+            if not isinstance(ev_ref, dict):
+                errors.append(f"Claim {cid!r} evidence_ref must be a mapping.")
+            else:
+                if ev_ref.get("artifact_id") not in artifact_ids:
+                    errors.append(f"Claim {cid!r} evidence_ref.artifact_id must resolve to a normative_artifact id.")
+                if not ev_ref.get("symbol") or not ev_ref.get("symbol_kind"):
+                    errors.append(f"Claim {cid!r} evidence_ref must specify non-empty 'symbol' and 'symbol_kind'.")
 
             assump = clm.get("assumptions")
             if (
